@@ -1,0 +1,14 @@
+---
+description: Coffee monorepo conventions — read AGENTS.md before making changes
+globs:
+  - "**/*"
+alwaysApply: false
+---
+
+# Coffee project
+
+Before editing this repo, read [AGENTS.md](../../AGENTS.md).
+
+**Module work:** follow [.cursor/skills/coffee-module/SKILL.md](../skills/coffee-module/SKILL.md) — `compileOnly(:module-api)`, never bundle module-api into exports.
+
+**Never delete database tables** without explicit user permission.

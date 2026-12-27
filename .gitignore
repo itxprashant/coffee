@@ -1,0 +1,21 @@
+build/
+*/build/
+.gradle/
+.kotlin/
+local.properties
+*.iml
+.idea/
+
+# Signing secrets
+keystore/
+keystore.properties
+
+# Build artifacts
+*.apk
+dist/
+**/node_modules/
+composeApp/build/compose/
+
+# Generated / local config
+.env
+marketplace/catalog.json

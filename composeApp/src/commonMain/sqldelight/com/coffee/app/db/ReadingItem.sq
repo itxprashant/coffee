@@ -1,0 +1,29 @@
+CREATE TABLE readingItem (
+    id TEXT NOT NULL PRIMARY KEY,
+    type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    authorOrUrl TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    addedAt INTEGER NOT NULL,
+    updatedAt INTEGER NOT NULL
+);
+
+selectAll:
+SELECT * FROM readingItem ORDER BY updatedAt DESC;
+
+selectByStatus:
+SELECT * FROM readingItem WHERE status = ? ORDER BY updatedAt DESC;
+
+firstReading:
+SELECT * FROM readingItem WHERE status = 'READING' ORDER BY updatedAt DESC LIMIT 1;
+
+countAll:
+SELECT count(*) FROM readingItem;
+
+upsert:
+INSERT OR REPLACE INTO readingItem(id, type, title, authorOrUrl, status, notes, addedAt, updatedAt)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteById:
+DELETE FROM readingItem WHERE id = ?;

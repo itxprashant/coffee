@@ -1,0 +1,16 @@
+CREATE TABLE quoteFavorite (
+    quoteId TEXT NOT NULL PRIMARY KEY,
+    favoritedAt INTEGER NOT NULL
+);
+
+selectAll:
+SELECT * FROM quoteFavorite ORDER BY favoritedAt DESC;
+
+isFavorite:
+SELECT count(*) > 0 FROM quoteFavorite WHERE quoteId = ?;
+
+add:
+INSERT OR REPLACE INTO quoteFavorite(quoteId, favoritedAt) VALUES (?, ?);
+
+remove:
+DELETE FROM quoteFavorite WHERE quoteId = ?;

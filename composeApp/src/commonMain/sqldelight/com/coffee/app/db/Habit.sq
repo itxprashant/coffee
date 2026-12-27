@@ -1,0 +1,40 @@
+CREATE TABLE habit (
+    id TEXT NOT NULL PRIMARY KEY,
+    createdAt INTEGER NOT NULL,
+    updatedAt INTEGER NOT NULL,
+    deletedAt INTEGER,
+    syncedAt INTEGER,
+    name TEXT NOT NULL,
+    scheduleType TEXT NOT NULL DEFAULT 'DAILY',
+    scheduleDays TEXT NOT NULL DEFAULT '',
+    sortOrder INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX habit_sortOrder ON habit(sortOrder);
+
+selectAllActive:
+SELECT * FROM habit
+WHERE deletedAt IS NULL
+ORDER BY sortOrder ASC, createdAt ASC;
+
+selectById:
+SELECT * FROM habit WHERE id = ?;
+
+selectPendingSync:
+SELECT * FROM habit
+WHERE syncedAt IS NULL OR updatedAt > syncedAt;
+
+countActive:
+SELECT count(*) FROM habit WHERE deletedAt IS NULL;
+
+upsert:
+INSERT OR REPLACE INTO habit(
+    id, createdAt, updatedAt, deletedAt, syncedAt, name, scheduleType, scheduleDays, sortOrder
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+markSynced:
+UPDATE habit SET syncedAt = updatedAt WHERE id = ?;
+
+deleteById:
+DELETE FROM habit WHERE id = ?;

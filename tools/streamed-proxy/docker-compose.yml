@@ -1,0 +1,21 @@
+services:
+  hls-resolver:
+    build:
+      context: ../streamed-hls-resolver
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: "8084"
+      HOST: "0.0.0.0"
+
+  streamed-proxy:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - hls-resolver
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8083}:8083"
+    environment:
+      PORT: "8083"
+      RESOLVER_URL: "http://hls-resolver:8084"
+      PUBLIC_BASE: "${PUBLIC_BASE:-https://4-246-65-142.sslip.io/streamed-proxy}"

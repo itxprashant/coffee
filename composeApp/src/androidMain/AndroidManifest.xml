@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" tools:ignore="ScopedStorage" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+
+    <application
+        android:requestLegacyExternalStorage="true"
+        android:allowBackup="true"
+        android:hardwareAccelerated="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="Coffee"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Coffee">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:hardwareAccelerated="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|density|uiMode"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Coffee">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".widget.module.ModuleWidgetConfigureActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Coffee">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".widget.module.CoffeeModuleWidgetReceiver"
+            android:exported="true"
+            android:label="@string/module_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/module_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.module.ModuleWidgetUpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.coffee.app.UPDATE_MODULE_WIDGET" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".widget.module.ModuleWidgetRefreshReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.coffee.app.REFRESH_MODULE_WIDGET" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

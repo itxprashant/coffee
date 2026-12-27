@@ -1,0 +1,131 @@
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
+
+abstract class ExportCoffeeModuleTask extends DefaultTask {
+    @InputFile
+    abstract RegularFileProperty getClassesJar()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @Input
+    abstract Property<String> getModuleId()
+
+    @Input
+    abstract Property<String> getEntryClass()
+
+    @Input
+    abstract Property<String> getModuleTitle()
+
+    @Input
+    abstract Property<String> getModuleTagline()
+
+    @Input
+    abstract Property<String> getModuleVersion()
+
+    @Input
+    abstract Property<String> getModuleAccent()
+
+    @TaskAction
+    void run() {
+        def outDir = getOutputDirectory().get().asFile
+        outDir.mkdirs()
+
+        def localProps = getProject().getRootProject().file("local.properties")
+        def sdkDir = null
+        if (localProps.exists()) {
+            localProps.eachLine { line ->
+                if (line.startsWith("sdk.dir=")) {
+                    sdkDir = line.substring("sdk.dir=".length())
+                }
+            }
+        }
+        if (sdkDir == null) {
+            sdkDir = System.getenv("ANDROID_HOME")
+        }
+        if (sdkDir == null) {
+            throw new GradleException("Android SDK not found (set sdk.dir in local.properties)")
+        }
+
+        def buildToolsRoot = new File(sdkDir, "build-tools")
+        def d8 = buildToolsRoot.listFiles()
+                ?.sort { a, b -> b.name <=> a.name }
+                ?.collect { new File(it, "d8") }
+                ?.find { it.exists() }
+        if (d8 == null) {
+            throw new GradleException("d8 not found under ${buildToolsRoot.absolutePath}")
+        }
+
+        def process = new ProcessBuilder(
+                d8.absolutePath,
+                "--release",
+                "--output",
+                outDir.absolutePath,
+                getClassesJar().get().asFile.absolutePath,
+        ).redirectErrorStream(true).start()
+        def output = process.inputStream.text
+        def exitCode = process.waitFor()
+        if (exitCode != 0) {
+            throw new GradleException("d8 failed (${exitCode}): ${output}")
+        }
+
+        def classesDex = new File(outDir, "classes.dex")
+        if (!classesDex.exists()) {
+            throw new GradleException("d8 did not produce classes.dex")
+        }
+
+        def moduleDex = new File(outDir, "module.dex")
+        if (moduleDex.exists()) {
+            moduleDex.delete()
+        }
+        classesDex.renameTo(moduleDex)
+
+        new File(outDir, "module.jar").delete()
+
+        def id = getModuleId().get()
+        def entry = getEntryClass().get()
+        def title = getModuleTitle().get().replace('"', '\\"')
+        def tagline = getModuleTagline().get().replace('"', '\\"')
+        def version = getModuleVersion().get().replace('"', '\\"')
+        def accent = getModuleAccent().get().replace('"', '\\"')
+
+        new File(outDir, "manifest.json").text = """\
+{
+  "id": "${id}",
+  "entryClass": "${entry}",
+  "apiVersion": 1,
+  "title": "${title}",
+  "tagline": "${tagline}",
+  "version": "${version}",
+  "accent": "${accent}"
+}
+"""
+    }
+}
+
+ext.registerCoffeeModuleExport = { String id, String entry, Map meta = [:] ->
+    def exportDir = rootProject.layout.projectDirectory.dir("dist/modules/${id}")
+    tasks.register("exportCoffeeModule", ExportCoffeeModuleTask) {
+        group = "coffee"
+        description = "Export sideloadable module bundle to dist/modules/${id}"
+        dependsOn("bundleLibRuntimeToJarRelease")
+        classesJar.set(
+                layout.buildDirectory.file(
+                        "intermediates/runtime_library_classes_jar/release/bundleLibRuntimeToJarRelease/classes.jar",
+                ),
+        )
+        outputDirectory.set(exportDir)
+        moduleId.set(id)
+        entryClass.set(entry)
+        moduleTitle.set(meta.title ?: id)
+        moduleTagline.set(meta.tagline ?: "")
+        moduleVersion.set(meta.version ?: "1.0.0")
+        moduleAccent.set(meta.accent ?: "HONEY")
+    }
+}

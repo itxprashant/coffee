@@ -1,0 +1,28 @@
+CREATE TABLE todo (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    dueAt INTEGER,
+    done INTEGER NOT NULL DEFAULT 0,
+    createdAt INTEGER NOT NULL,
+    completedAt INTEGER
+);
+
+selectAll:
+SELECT * FROM todo ORDER BY done ASC, dueAt IS NULL, dueAt ASC, createdAt DESC;
+
+selectActiveOrderedByDue:
+SELECT * FROM todo WHERE done = 0 ORDER BY dueAt IS NULL, dueAt ASC, createdAt DESC;
+
+countActive:
+SELECT count(*) FROM todo WHERE done = 0;
+
+upsert:
+INSERT OR REPLACE INTO todo(id, title, notes, dueAt, done, createdAt, completedAt)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+setDone:
+UPDATE todo SET done = ?, completedAt = ? WHERE id = ?;
+
+deleteById:
+DELETE FROM todo WHERE id = ?;

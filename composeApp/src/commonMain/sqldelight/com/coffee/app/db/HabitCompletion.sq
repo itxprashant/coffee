@@ -1,0 +1,52 @@
+CREATE TABLE habitCompletion (
+    id TEXT NOT NULL PRIMARY KEY,
+    createdAt INTEGER NOT NULL,
+    updatedAt INTEGER NOT NULL,
+    deletedAt INTEGER,
+    syncedAt INTEGER,
+    habitId TEXT NOT NULL,
+    completionDate TEXT NOT NULL
+);
+
+CREATE INDEX habitCompletion_habitId_date ON habitCompletion(habitId, completionDate);
+
+selectByHabitAndDate:
+SELECT * FROM habitCompletion
+WHERE habitId = ? AND completionDate = ?;
+
+selectActiveByDate:
+SELECT * FROM habitCompletion
+WHERE completionDate = ? AND deletedAt IS NULL;
+
+selectActiveByHabitAndDate:
+SELECT * FROM habitCompletion
+WHERE habitId = ? AND completionDate = ? AND deletedAt IS NULL;
+
+selectActiveByHabitSince:
+SELECT * FROM habitCompletion
+WHERE habitId = ? AND completionDate >= ? AND deletedAt IS NULL
+ORDER BY completionDate ASC;
+
+selectActiveSince:
+SELECT * FROM habitCompletion
+WHERE completionDate >= ? AND deletedAt IS NULL
+ORDER BY habitId ASC, completionDate ASC;
+
+selectPendingSync:
+SELECT * FROM habitCompletion
+WHERE syncedAt IS NULL OR updatedAt > syncedAt;
+
+selectById:
+SELECT * FROM habitCompletion WHERE id = ?;
+
+upsert:
+INSERT OR REPLACE INTO habitCompletion(
+    id, createdAt, updatedAt, deletedAt, syncedAt, habitId, completionDate
+)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+markSynced:
+UPDATE habitCompletion SET syncedAt = updatedAt WHERE id = ?;
+
+deleteById:
+DELETE FROM habitCompletion WHERE id = ?;

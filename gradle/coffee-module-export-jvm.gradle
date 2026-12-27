@@ -1,0 +1,84 @@
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
+
+abstract class ExportCoffeeModuleJvmTask extends DefaultTask {
+    @InputFile
+    abstract RegularFileProperty getClassesJar()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @Input
+    abstract Property<String> getModuleId()
+
+    @Input
+    abstract Property<String> getEntryClass()
+
+    @Input
+    abstract Property<String> getModuleTitle()
+
+    @Input
+    abstract Property<String> getModuleTagline()
+
+    @Input
+    abstract Property<String> getModuleVersion()
+
+    @Input
+    abstract Property<String> getModuleAccent()
+
+    @TaskAction
+    void run() {
+        def outDir = getOutputDirectory().get().asFile
+        outDir.mkdirs()
+
+        def moduleJar = new File(outDir, "module.jar")
+        def classesJar = getClassesJar().get().asFile
+        moduleJar.bytes = classesJar.bytes
+
+        new File(outDir, "module.dex").delete()
+
+        def id = getModuleId().get()
+        def entry = getEntryClass().get()
+        def title = getModuleTitle().get().replace('"', '\\"')
+        def tagline = getModuleTagline().get().replace('"', '\\"')
+        def version = getModuleVersion().get().replace('"', '\\"')
+        def accent = getModuleAccent().get().replace('"', '\\"')
+
+        new File(outDir, "manifest.json").text = """\
+{
+  "id": "${id}",
+  "entryClass": "${entry}",
+  "apiVersion": 1,
+  "title": "${title}",
+  "tagline": "${tagline}",
+  "version": "${version}",
+  "accent": "${accent}"
+}
+"""
+    }
+}
+
+ext.registerCoffeeModuleJvmExport = { String id, String entry, Map meta = [:] ->
+    def exportDir = rootProject.layout.projectDirectory.dir("dist/modules/${id}-desktop")
+    tasks.register("exportCoffeeModuleJvm", ExportCoffeeModuleJvmTask) {
+        group = "coffee"
+        description = "Export JVM desktop module bundle to dist/modules/${id}-desktop"
+        dependsOn("desktopJar")
+        classesJar.set(
+                layout.buildDirectory.file("libs/${project.name}-desktop.jar"),
+        )
+        outputDirectory.set(exportDir)
+        moduleId.set(id)
+        entryClass.set(entry)
+        moduleTitle.set(meta.title ?: id)
+        moduleTagline.set(meta.tagline ?: "")
+        moduleVersion.set(meta.version ?: "1.0.0")
+        moduleAccent.set(meta.accent ?: "HONEY")
+    }
+}

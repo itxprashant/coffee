@@ -1,0 +1,73 @@
+CREATE TABLE diaryEntry (
+    id TEXT NOT NULL PRIMARY KEY,
+    createdAt INTEGER NOT NULL,
+    updatedAt INTEGER NOT NULL,
+    entryDate TEXT NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    mood TEXT,
+    tags TEXT NOT NULL DEFAULT '',
+    entryType TEXT NOT NULL DEFAULT 'NOTE',
+    deletedAt INTEGER,
+    syncedAt INTEGER
+);
+
+CREATE INDEX diaryEntry_entryDate ON diaryEntry(entryDate);
+CREATE INDEX diaryEntry_entryType ON diaryEntry(entryType);
+
+selectAll:
+SELECT * FROM diaryEntry
+WHERE deletedAt IS NULL
+ORDER BY entryDate DESC, createdAt DESC;
+
+selectByEntryDateRange:
+SELECT * FROM diaryEntry
+WHERE deletedAt IS NULL AND entryDate >= ? AND entryDate <= ?
+ORDER BY entryDate DESC, createdAt DESC;
+
+selectByEntryType:
+SELECT * FROM diaryEntry
+WHERE deletedAt IS NULL AND entryType = ?
+ORDER BY entryDate DESC, createdAt DESC;
+
+selectByEntryDateAndType:
+SELECT * FROM diaryEntry
+WHERE deletedAt IS NULL AND entryDate = ? AND entryType = ?
+ORDER BY createdAt DESC;
+
+selectByEntryDateRangeAndType:
+SELECT * FROM diaryEntry
+WHERE deletedAt IS NULL AND entryDate >= ? AND entryDate <= ? AND entryType = ?
+ORDER BY entryDate DESC, createdAt DESC;
+
+selectByTagFragment:
+SELECT * FROM diaryEntry
+WHERE deletedAt IS NULL AND tags LIKE '%' || ? || '%'
+ORDER BY entryDate DESC, createdAt DESC;
+
+selectLatest:
+SELECT * FROM diaryEntry
+WHERE deletedAt IS NULL
+ORDER BY createdAt DESC LIMIT 1;
+
+selectById:
+SELECT * FROM diaryEntry WHERE id = ?;
+
+selectPendingSync:
+SELECT * FROM diaryEntry
+WHERE syncedAt IS NULL OR updatedAt > syncedAt;
+
+countAll:
+SELECT count(*) FROM diaryEntry WHERE deletedAt IS NULL;
+
+upsert:
+INSERT OR REPLACE INTO diaryEntry(
+    id, createdAt, updatedAt, entryDate, title, body, mood, tags, entryType, deletedAt, syncedAt
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+markSynced:
+UPDATE diaryEntry SET syncedAt = updatedAt WHERE id = ?;
+
+deleteById:
+DELETE FROM diaryEntry WHERE id = ?;
